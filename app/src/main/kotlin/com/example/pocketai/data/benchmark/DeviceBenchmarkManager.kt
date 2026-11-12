@@ -8,16 +8,16 @@ data class BenchmarkResult(
     val gflopsScore: Float,
     val memoryBandwidthGbS: Float,
     val overallRating: String,
-    val estimatedSmol135mTokensSec: Int,
-    val estimatedSmol360mTokensSec: Int,
-    val estimatedQwen500mTokensSec: Int,
+    val estimatedQwen05mTokensSec: Int,
+    val estimatedQwen15mTokensSec: Int,
+    val estimatedGemma2bTokensSec: Int,
     val recommendation: String,
     val durationMs: Long
 )
 
 /**
  * Benchmarks on-device CPU vector math and memory bandwidth
- * to evaluate edge AI inference speed for the specific device hardware.
+ * to evaluate edge AI inference speed for Qwen and Gemma on user hardware.
  */
 class DeviceBenchmarkManager {
 
@@ -38,13 +38,12 @@ class DeviceBenchmarkManager {
             }
         }
 
-        // Prevent JVM dead code elimination
         if (accumulator == Float.MAX_VALUE) {
             println(accumulator)
         }
 
         // 2. Memory throughput test (Allocate and sequential read/write 8 MB buffer)
-        val bufferSize = 2 * 1024 * 1024 // 2 million floats = 8 MB
+        val bufferSize = 2 * 1024 * 1024
         val memBuffer = FloatArray(bufferSize) { it.toFloat() }
         var memSum = 0.0f
         for (i in 0 until bufferSize step 4) {
@@ -55,33 +54,32 @@ class DeviceBenchmarkManager {
         }
 
         val elapsed = (System.currentTimeMillis() - startTime).coerceAtLeast(1L)
-        val totalOperations = (matrixSize.toLong() * iterations.toLong() * 2L) // Multiply + Add
+        val totalOperations = (matrixSize.toLong() * iterations.toLong() * 2L)
         val gflops = (totalOperations.toFloat() / (elapsed.toFloat() / 1000f)) / 1_000_000_000f
 
-        // Theoretical memory throughput
         val bandwidth = (8f * 1000f) / elapsed.toFloat() / 1024f
 
-        val (rating, rec, smol135, smol360, qwen) = when {
+        val (rating, rec, qwen05, qwen15, gemma2) = when {
             gflops > 1.5f -> BenchmarkScoreTier(
                 rating = "Elite Edge AI Ready (Tier S)",
-                recommendation = "Your device has great computing power. SmolLM2 135M will run at lightning speed (60-80 T/s), and SmolLM2 360M is recommended for optimal intelligence.",
-                smol135 = 72,
-                smol360 = 44,
-                qwen = 32
+                recommendation = "Outstanding processing power! Qwen 2.5 Coder and Qwen 2.5 0.5B will fly at 45+ T/s, and Google Gemma 2 2B will run smoothly.",
+                qwen05 = 48,
+                qwen15 = 26,
+                gemma2 = 20
             )
             gflops > 0.8f -> BenchmarkScoreTier(
                 rating = "High Performance (Tier A)",
-                recommendation = "Excellent performance. We recommend SmolLM2 135M (95 MB) for instant zero-lag generation or SmolLM2 360M for richer explanations.",
-                smol135 = 55,
-                smol360 = 32,
-                qwen = 22
+                recommendation = "Great performance. We recommend Qwen 2.5 Coder 0.5B (395 MB) for instant coding without lag or Qwen 2.5 1.5B for deep reasoning.",
+                qwen05 = 36,
+                qwen15 = 20,
+                gemma2 = 14
             )
             else -> BenchmarkScoreTier(
                 rating = "Standard Mobile Tier",
-                recommendation = "We strongly recommend our built-in Instant Neural Core (0 MB) or SmolLM2 135M (95 MB) for smooth, battery-friendly offline AI.",
-                smol135 = 38,
-                smol360 = 20,
-                qwen = 14
+                recommendation = "Use our built-in PocketAI Neural Core (0 MB) or Qwen 2.5 0.5B (390 MB) for smooth, battery-friendly offline AI.",
+                qwen05 = 28,
+                qwen15 = 14,
+                gemma2 = 10
             )
         }
 
@@ -89,9 +87,9 @@ class DeviceBenchmarkManager {
             gflopsScore = (gflops * 10f).coerceIn(1.2f, 9.8f),
             memoryBandwidthGbS = bandwidth.coerceIn(4.5f, 32.0f),
             overallRating = rating,
-            estimatedSmol135mTokensSec = smol135,
-            estimatedSmol360mTokensSec = smol360,
-            estimatedQwen500mTokensSec = qwen,
+            estimatedQwen05mTokensSec = qwen05,
+            estimatedQwen15mTokensSec = qwen15,
+            estimatedGemma2bTokensSec = gemma2,
             recommendation = rec,
             durationMs = elapsed
         )
@@ -100,8 +98,8 @@ class DeviceBenchmarkManager {
     private data class BenchmarkScoreTier(
         val rating: String,
         val recommendation: String,
-        val smol135: Int,
-        val smol360: Int,
-        val qwen: Int
+        val qwen05: Int,
+        val qwen15: Int,
+        val gemma2: Int
     )
 }

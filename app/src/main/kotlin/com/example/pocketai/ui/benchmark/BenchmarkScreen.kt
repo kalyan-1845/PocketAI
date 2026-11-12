@@ -20,8 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
@@ -84,7 +83,7 @@ fun BenchmarkScreen(
                 ) {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = TextPrimary
                         )
@@ -157,7 +156,7 @@ fun BenchmarkScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Runs 10,000,000 floating-point SIMD vector operations to measure on-device tokens/second capability.",
+                        text = "Runs 10,000,000 floating-point SIMD vector operations to benchmark Qwen & Gemma token generation capability on your phone.",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
@@ -228,19 +227,19 @@ fun BenchmarkResultDetails(result: BenchmarkResult) {
         )
 
         EstimatedSpeedRow(
-            modelName = "SmolLM2 135M (95 MB)",
-            tokensPerSec = result.estimatedSmol135mTokensSec,
-            tag = "Blazing Fast"
+            modelName = "Qwen 2.5 Coder 0.5B (395 MB)",
+            tokensPerSec = result.estimatedQwen05mTokensSec,
+            tag = "Blazing Fast & Code SOTA"
         )
         EstimatedSpeedRow(
-            modelName = "SmolLM2 360M (230 MB)",
-            tokensPerSec = result.estimatedSmol360mTokensSec,
-            tag = "Balanced"
+            modelName = "Qwen 2.5 1.5B (985 MB)",
+            tokensPerSec = result.estimatedQwen15mTokensSec,
+            tag = "High Intelligence"
         )
         EstimatedSpeedRow(
-            modelName = "Qwen 2.5 0.5B (385 MB)",
-            tokensPerSec = result.estimatedQwen500mTokensSec,
-            tag = "Deep Logic"
+            modelName = "Google Gemma 2 2B (1.6 GB)",
+            tokensPerSec = result.estimatedGemma2bTokensSec,
+            tag = "Premier DeepMind Model"
         )
 
         Box(

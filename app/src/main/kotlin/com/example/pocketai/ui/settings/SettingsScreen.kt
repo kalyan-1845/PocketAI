@@ -19,7 +19,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -58,7 +58,6 @@ import com.example.pocketai.ui.theme.SecondaryCyan
 import com.example.pocketai.ui.theme.SurfaceDark
 import com.example.pocketai.ui.theme.TextPrimary
 import com.example.pocketai.ui.theme.TextSecondary
-import com.example.pocketai.ui.theme.TextTertiary
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -93,7 +92,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
                 ) {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = TextPrimary
                         )
@@ -147,7 +146,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
                 title = "Temperature (Creativity: ${String.format(Locale.US, "%.2f", temperature)})"
             ) {
                 Text(
-                    text = "Lower values produce deterministic, precise answers. Higher values make responses more creative.",
+                    text = "Lower values produce direct, deterministic answers. Higher values make responses more exploratory.",
                     color = TextSecondary,
                     fontSize = 11.sp
                 )
@@ -171,7 +170,7 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
             // Max Tokens Slider
             SettingsSectionCard(title = "Max Tokens ($maxTokens tokens)") {
                 Text(
-                    text = "Maximum length of generated offline response per message turn.",
+                    text = "Maximum token length for generated offline responses.",
                     color = TextSecondary,
                     fontSize = 11.sp
                 )
@@ -194,9 +193,9 @@ fun SettingsScreen(onNavigateBack: () -> Unit) {
             }
 
             // About & Privacy
-            SettingsSectionCard(title = "Privacy & Edge Architecture") {
+            SettingsSectionCard(title = "Privacy & Gemma/Qwen Engine") {
                 Text(
-                    text = "PocketAI runs entirely on your smartphone CPU/NPU hardware. No user prompts, telemetry, or generated outputs are ever transmitted to any remote server.",
+                    text = "PocketAI runs entirely on your smartphone CPU/NPU hardware using quantized Gemma 2 & Qwen 2.5 models. 100% private, zero telemetry, zero fluff.",
                     color = TextSecondary,
                     fontSize = 12.sp,
                     lineHeight = 17.sp

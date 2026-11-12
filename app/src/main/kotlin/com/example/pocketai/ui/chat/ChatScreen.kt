@@ -31,13 +31,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Stop
@@ -80,7 +80,6 @@ import com.example.pocketai.ui.theme.SurfaceDark
 import com.example.pocketai.ui.theme.TextPrimary
 import com.example.pocketai.ui.theme.TextSecondary
 import com.example.pocketai.ui.theme.TextTertiary
-import com.example.pocketai.ui.theme.UserBubble
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -98,7 +97,6 @@ fun ChatScreen(
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
 
-    // Auto-scroll when new messages arrive or when tokens stream
     LaunchedEffect(messages.lastOrNull()?.text?.length, messages.size) {
         if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.size - 1)
@@ -128,7 +126,7 @@ fun ChatScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            // Chat message list
+            // Message list
             Box(modifier = Modifier.weight(1f)) {
                 if (messages.isEmpty()) {
                     EmptyChatGreeting(
@@ -153,7 +151,7 @@ fun ChatScreen(
                 }
             }
 
-            // Quick suggestion chips bar (shown when not generating)
+            // Quick suggestion prompts
             if (!isGenerating && messages.size <= 2) {
                 QuickPromptsRow(
                     onPromptSelect = { prompt ->
@@ -162,7 +160,7 @@ fun ChatScreen(
                 )
             }
 
-            // Bottom Input Bar
+            // Bottom Input
             BottomInputBar(
                 inputText = inputText,
                 onInputChange = { inputText = it },
@@ -199,7 +197,6 @@ fun TopChatHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // App Title & Offline Badge
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
@@ -223,7 +220,6 @@ fun TopChatHeader(
                     }
                 }
 
-                // Active Model Pill (Clickable)
                 Row(
                     modifier = Modifier
                         .padding(top = 3.dp)
@@ -253,7 +249,6 @@ fun TopChatHeader(
                 }
             }
 
-            // Action Icons: Benchmark, Models, Clear
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBenchmarkClick, modifier = Modifier.size(36.dp)) {
                     Icon(
@@ -305,7 +300,6 @@ fun ChatMessageBubble(message: ChatMessage) {
     }
 
     if (message.isUser) {
-        // User Message (Right-aligned, vibrant Indigo gradient)
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.CenterEnd
@@ -329,7 +323,6 @@ fun ChatMessageBubble(message: ChatMessage) {
             }
         }
     } else {
-        // Assistant Message (Left-aligned, dark glassmorphism card with code rendering)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -338,7 +331,6 @@ fun ChatMessageBubble(message: ChatMessage) {
                 .border(1.dp, CardBorder, RoundedCornerShape(16.dp))
                 .padding(14.dp)
         ) {
-            // Header: Bot Icon + Model Pill
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -367,7 +359,6 @@ fun ChatMessageBubble(message: ChatMessage) {
                     )
                 }
 
-                // Copy whole message button
                 IconButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -387,14 +378,12 @@ fun ChatMessageBubble(message: ChatMessage) {
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Body text / Streaming indicator / Formatted Code Blocks
             if (message.isStreaming && message.text.isBlank()) {
                 TypingIndicator()
             } else {
                 FormattedMessageContent(text = message.text)
             }
 
-            // Footer telemetry badge
             if (!message.isStreaming && message.tokensPerSecond > 0f) {
                 Spacer(modifier = Modifier.height(10.dp))
                 StatBadge(
@@ -407,9 +396,6 @@ fun ChatMessageBubble(message: ChatMessage) {
     }
 }
 
-/**
- * Parses markdown code blocks (```language ... ```) and regular markdown text.
- */
 @Composable
 fun FormattedMessageContent(text: String) {
     val segments = remember(text) { parseMarkdownSegments(text) }
@@ -471,11 +457,11 @@ fun parseMarkdownSegments(input: String): List<TextSegment> {
 @Composable
 fun QuickPromptsRow(onPromptSelect: (String) -> Unit) {
     val suggestions = listOf(
-        "⚡ Kotlin Coroutine Flow",
-        "🧮 Solve: 2x + 15 = 45",
-        "🐍 Fast Python Script",
-        "🚀 Explain SmolLM2 Quantization",
-        "💡 REST API HTTP Codes"
+        "⚡ Compose Glowing Button",
+        "🐍 Python FastAPI Server",
+        "🚀 Kotlin StateFlow Repository",
+        "🧠 Explain Gemma 2 Architecture",
+        "🧮 Solve: 4x + 16 = 64"
     )
 
     Row(
@@ -533,7 +519,7 @@ fun EmptyChatGreeting(onSuggestionClick: (String) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "Welcome to PocketAI",
+            text = "PocketAI — On-Device Intelligence",
             color = TextPrimary,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
@@ -542,7 +528,7 @@ fun EmptyChatGreeting(onSuggestionClick: (String) -> Unit) {
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "100% on-device AI. Fast, private, and works completely without internet.",
+            text = "Powered by Gemma 2 & Qwen 2.5 on-device models. Zero fluff, instant code, and 100% private.",
             color = TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp
@@ -574,7 +560,7 @@ fun BottomInputBar(
                 onValueChange = onInputChange,
                 placeholder = {
                     Text(
-                        text = "Ask anything offline...",
+                        text = "Ask for code, math, or explanation...",
                         color = TextTertiary,
                         fontSize = 14.sp
                     )
@@ -594,7 +580,6 @@ fun BottomInputBar(
                 shape = RoundedCornerShape(24.dp)
             )
 
-            // Send or Stop button
             if (isGenerating) {
                 IconButton(
                     onClick = onStop,
@@ -620,7 +605,7 @@ fun BottomInputBar(
                         .background(if (inputText.isNotBlank()) PrimaryIndigo else Color(0xFF2E384D))
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Send,
+                        imageVector = Icons.AutoMirrored.Filled.Send,
                         contentDescription = "Send",
                         tint = if (inputText.isNotBlank()) Color.White else TextTertiary,
                         modifier = Modifier.size(18.dp)

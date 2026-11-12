@@ -1,5 +1,6 @@
 package com.example.pocketai.data.engine
 
+import com.example.pocketai.data.model.ChatMessage
 import com.example.pocketai.data.model.GenerationChunk
 import kotlinx.coroutines.flow.Flow
 
@@ -12,11 +13,12 @@ interface AiEngine {
     val isReady: Boolean
 
     /**
-     * Streams generated tokens asynchronously.
+     * Streams generated tokens asynchronously with full conversation context.
      */
     fun generateStream(
         prompt: String,
         systemPrompt: String = "",
+        history: List<ChatMessage> = emptyList(),
         temperature: Float = 0.7f,
         maxTokens: Int = 512
     ): Flow<GenerationChunk>

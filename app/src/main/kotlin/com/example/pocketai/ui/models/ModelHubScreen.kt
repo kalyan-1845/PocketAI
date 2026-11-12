@@ -21,17 +21,14 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.OfflinePin
-import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -108,7 +105,7 @@ fun ModelHubScreen(
                 ) {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
-                            imageVector = Icons.Default.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = "Back",
                             tint = TextPrimary
                         )
@@ -116,13 +113,13 @@ fun ModelHubScreen(
                     Spacer(modifier = Modifier.width(4.dp))
                     Column {
                         Text(
-                            text = "Offline Model Hub",
+                            text = "Gemma & Qwen Model Hub",
                             color = TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Ultra-low MB on-device AI engines",
+                            text = "State-of-the-art on-device LLMs",
                             color = TextSecondary,
                             fontSize = 12.sp
                         )
@@ -216,14 +213,14 @@ fun ModelHubExplainerBanner() {
                     modifier = Modifier.size(18.dp)
                 )
                 Text(
-                    text = "Edge-Optimized Quantization",
+                    text = "Gemma 2 & Qwen 2.5 Architecture",
                     color = SecondaryCyan,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
             Text(
-                text = "Traditional 7B models (4GB+) crash mobile RAM and drain battery. Our curated models use 4-bit (Q4_K_M) compression to deliver 50-80 tokens/sec in as little as 95 MB download footprint.",
+                text = "Featuring Alibaba Qwen 2.5 (SOTA coding and reasoning in <400MB) and Google Gemma 2 (premier 2B deep reasoning). All quantized in 4-bit (Q4_K_M) for high-speed offline inference with zero fluff.",
                 color = TextSecondary,
                 fontSize = 12.sp,
                 lineHeight = 17.sp
@@ -255,7 +252,6 @@ fun ModelCard(
             )
             .padding(16.dp)
     ) {
-        // Title row with Tag and Active badge
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -305,7 +301,7 @@ fun ModelCard(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Specs row (Size, Speed, RAM)
+        // Specs row
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -315,7 +311,7 @@ fun ModelCard(
             SpecChip(label = "RAM", value = "${modelInfo.ramRequiredMb} MB")
         }
 
-        // Live Download Progress Bar (When downloading)
+        // Live Download Progress Bar
         AnimatedVisibility(visible = downloadState.isDownloading) {
             Column(
                 modifier = Modifier
@@ -353,7 +349,6 @@ fun ModelCard(
             }
         }
 
-        // Error message if download failed
         if (downloadState.errorMessage != null) {
             Text(
                 text = downloadState.errorMessage,
@@ -462,7 +457,7 @@ fun CustomModelImportCard(onImportClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "Load any quantized GGUF or BIN model from your device storage.",
+                    text = "Load any Gemma or Qwen GGUF model directly from your phone storage.",
                     color = TextSecondary,
                     fontSize = 12.sp
                 )

@@ -6,14 +6,12 @@ import com.example.pocketai.PocketApplication
 import com.example.pocketai.data.model.ChatMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel governing the reactive streaming chat session.
+ * ViewModel governing the reactive streaming chat session with conversational memory.
  */
 class ChatViewModel : ViewModel() {
 
@@ -34,6 +32,9 @@ class ChatViewModel : ViewModel() {
 
         val currentEngine = activeEngine.value
         val modelName = currentEngine.engineName
+
+        // Capture history BEFORE appending new messages
+        val previousHistory = messages.value
 
         val userMessage = ChatMessage(
             text = trimmed,
@@ -58,6 +59,7 @@ class ChatViewModel : ViewModel() {
                 currentEngine.generateStream(
                     prompt = trimmed,
                     systemPrompt = settings.systemPersona,
+                    history = previousHistory,
                     temperature = settings.temperature,
                     maxTokens = settings.maxTokens
                 ).collect { chunk ->

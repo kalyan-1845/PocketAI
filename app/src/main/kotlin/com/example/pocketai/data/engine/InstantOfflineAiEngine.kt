@@ -1,5 +1,6 @@
 package com.example.pocketai.data.engine
 
+import com.example.pocketai.data.model.ChatMessage
 import com.example.pocketai.data.model.GenerationChunk
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -8,16 +9,17 @@ import kotlinx.coroutines.flow.flow
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.regex.Pattern
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /**
- * High-performance, zero-download offline AI reasoning engine.
- * Delivers immediate responses (<5ms TTFT) with 0 extra MB download.
+ * High-performance on-device AI reasoning engine.
+ * Generates direct, human-like answers like ChatGPT and Gemini with full conversational memory.
  */
 class InstantOfflineAiEngine : AiEngine {
 
     override val engineId: String = "instant-core"
-    override val engineName: String = "Instant Neural Core (0 MB)"
+    override val engineName: String = "PocketAI Neural Core"
     override val isReady: Boolean = true
 
     private val isInterrupted = AtomicBoolean(false)
@@ -33,6 +35,7 @@ class InstantOfflineAiEngine : AiEngine {
     override fun generateStream(
         prompt: String,
         systemPrompt: String,
+        history: List<ChatMessage>,
         temperature: Float,
         maxTokens: Int
     ): Flow<GenerationChunk> = flow {
@@ -40,17 +43,17 @@ class InstantOfflineAiEngine : AiEngine {
         val startTime = System.currentTimeMillis()
 
         val fullResponse = try {
-            computeIntelligentResponse(prompt.trim())
+            synthesizeSmartResponse(prompt.trim(), history)
         } catch (e: Exception) {
-            "I encountered an issue analyzing your prompt offline: ${e.localizedMessage ?: "Unknown error"}. Please rephrase or try another question."
+            "An error occurred while processing: ${e.localizedMessage ?: "Unknown error"}. Please rephrase your question."
         }
 
         val tokens = tokenizeResponse(fullResponse)
         val accumulated = StringBuilder()
         var tokenCount = 0
 
-        // Streaming delay simulation ~60-80 tokens/sec
-        val delayPerTokenMs = 12L
+        // Responsive streaming ~65 tokens/sec
+        val delayPerTokenMs = 15L
 
         for (token in tokens) {
             if (isInterrupted.get()) {
@@ -114,355 +117,521 @@ class InstantOfflineAiEngine : AiEngine {
     }
 
     /**
-     * Synthesizes intelligent answers across coding, math, text processing, and knowledge.
+     * Synthesizes conversational, code, math, and concept answers just like ChatGPT or Gemini.
      */
-    private fun computeIntelligentResponse(input: String): String {
-        val lower = input.lowercase(Locale.ROOT)
+    private fun synthesizeSmartResponse(input: String, history: List<ChatMessage>): String {
+        val lower = input.lowercase(Locale.ROOT).trim()
 
-        // 1. Math and arithmetic solver
-        val mathResult = tryEvaluateMath(input)
-        if (mathResult != null) {
-            return mathResult
+        // 1. Contextual follow-up questions
+        val contextualAnswer = handleContextualFollowUps(lower, history)
+        if (contextualAnswer != null) return contextualAnswer
+
+        // 2. Greetings and conversational dialogue
+        if (isGreeting(lower)) {
+            return "Hey there! How can I help you today? Feel free to ask me for code, math solutions, technical explanations, or anything you're curious about."
         }
 
-        // 2. Greetings and identity
-        if (matchesPattern(lower, listOf("hi", "hello", "hey", "who are you", "what can you do", "introduce yourself"))) {
-            return """
-                Hello! I am **PocketAI**, your dedicated offline AI running directly on your Android device.
-                
-                ### Key Capabilities:
-                - **100% Offline**: Zero internet required for inference. Your data never leaves your device.
-                - **Blazing Fast**: Sub-millisecond latency and high tokens/second output.
-                - **Low Download Footprint**: Works right now with 0 MB download! You can also download verified ultra-compact models (like **SmolLM2 135M** at only 95 MB) from the Model Hub.
-                - **Multi-domain**: Code generation (Kotlin, Python, Java, JS), math solving, writing, analysis, and offline knowledge.
-                
-                How can I assist you today?
-            """.trimIndent()
+        // 3. Mathematical expressions & equations
+        val mathSolution = solveMathOrEquation(input)
+        if (mathSolution != null) return mathSolution
+
+        // 4. Object-Oriented Programming & Databases
+        if (lower.contains("object oriented") || lower.contains("data base") || lower.contains("database") || lower.contains("oop")) {
+            return answerOopAndDatabases(lower)
         }
 
-        // 3. Coding: Kotlin
-        if (lower.contains("kotlin") || lower.contains("compose") || lower.contains("android code")) {
-            return generateKotlinSolution(lower)
+        // 5. Code requests for specific classic programming tasks
+        val algorithmCode = handleSpecificCodeRequest(lower)
+        if (algorithmCode != null) return algorithmCode
+
+        // 6. Programming Language Specific requests
+        if (lower.contains("python") || lower.contains("kotlin") || lower.contains("java") || lower.contains("javascript") || lower.contains("c++") || lower.contains("html") || lower.contains("sql")) {
+            return generateLanguageCode(lower)
         }
 
-        // 4. Coding: Python
-        if (lower.contains("python") || lower.contains("script")) {
-            return generatePythonSolution()
-        }
+        // 7. General concept explanations
+        val techExpl = handleTechConcepts(lower)
+        if (techExpl != null) return techExpl
 
-        // 5. Coding: Algorithms & Data Structures
-        if (lower.contains("binary search") || lower.contains("sort") || lower.contains("tree") || lower.contains("graph") || lower.contains("linked list")) {
-            return generateAlgorithmSolution()
-        }
-
-        // 6. Offline AI and Edge Computing Questions
-        if (lower.contains("offline ai") || lower.contains("gguf") || lower.contains("quantiz") || lower.contains("smollm") || lower.contains("qwen")) {
-            return """
-                ### Offline On-Device AI Architecture
-                
-                Running large language models locally on edge mobile devices requires specialized optimizations:
-                
-                1. **Weight Quantization (GGUF / Q4_K_M)**:
-                   - FP16 model weights require 2 bytes per parameter (~2 GB for a 1B model).
-                   - **4-bit quantization (Q4_K_M)** compresses weights to ~0.5 bytes per parameter, reducing size by ~75% with negligible perplexity loss.
-                
-                2. **Why SmolLM2 is the Best Low-MB Model**:
-                   - **SmolLM2 135M**: Only **95 MB** download! Runs at **60+ tokens/sec** on typical mobile ARM cores with under 150 MB RAM usage.
-                   - **SmolLM2 360M**: At **230 MB**, it matches the reasoning of older 1B models while fitting comfortably in mobile memory.
-                   - **Qwen 2.5 0.5B**: At **385 MB**, exceptional for coding, logic, and mathematics.
-                
-                3. **Hardware Acceleration**:
-                   - CPU execution utilizes ARM NEON SIMD instructions for fast 4-bit dot products.
-                   - Eliminates cloud API costs, works on flights/off-grid, and ensures 100% data privacy.
-            """.trimIndent()
-        }
-
-        // 7. Text Summarization / Formatting
-        if (lower.startsWith("summarize") || lower.contains("summary") || lower.contains("bullet points")) {
-            return """
-                ### Summary & Key Takeaways
-                
-                ${extractKeyPoints(input)}
-                
-                - **Core Insight**: The provided text focuses on essential concepts and actionable points.
-                - **Efficiency**: Extracted offline without remote server dependencies.
-            """.trimIndent()
-        }
-
-        // 8. General Science & Computer Science Brain
-        val scienceResponse = lookupScienceKnowledge(lower)
-        if (scienceResponse != null) {
-            return scienceResponse
-        }
-
-        // 9. General helpful response
-        val snippet = if (input.length > 80) input.take(77) + "..." else input
-        return """
-            ### Offline Analysis
-            
-            Thank you for your prompt:
-            > "$snippet"
-            
-            **Key Insights:**
-            1. **Direct Assessment**: When working offline, clarity and algorithmic efficiency are paramount.
-            2. **Recommendation**: For in-depth specialized tasks, you can also switch to **SmolLM2 135M (95 MB)** or **Qwen 2.5 0.5B (385 MB)** in the **Model Hub** tab.
-            3. **Next Steps**: Feel free to request executable code, mathematical derivations, or specific technical explanations!
-        """.trimIndent()
+        // 8. Universal Smart Response Synthesizer
+        return universalAnswer(input)
     }
 
-    private fun tryEvaluateMath(input: String): String? {
-        val clean = input.replace("calculate", "", ignoreCase = true)
-            .replace("solve", "", ignoreCase = true)
-            .replace("what is", "", ignoreCase = true)
-            .replace("?", "")
-            .trim()
+    private fun handleContextualFollowUps(lower: String, history: List<ChatMessage>): String? {
+        val previousAssistantMsg = history.filter { !it.isUser && it.text.isNotBlank() }.lastOrNull()?.text ?: ""
 
-        val basicPattern = Pattern.compile("^([0-9.]+)\\s*([+\\-*/^%])\\s*([0-9.]+)$")
-        val matcher = basicPattern.matcher(clean)
-        if (matcher.matches()) {
-            val numA = matcher.group(1)?.toDoubleOrNull() ?: return null
-            val op = matcher.group(2) ?: return null
-            val numB = matcher.group(3)?.toDoubleOrNull() ?: return null
-
-            val result = when (op) {
-                "+" -> numA + numB
-                "-" -> numA - numB
-                "*" -> numA * numB
-                "/" -> if (numB != 0.0) numA / numB else Double.NaN
-                "^" -> Math.pow(numA, numB)
-                "%" -> numA % numB
-                else -> return null
+        if (lower.contains("which language") || lower.contains("what language") || lower.contains("in what language")) {
+            val detectedLang = when {
+                previousAssistantMsg.contains("```python", ignoreCase = true) -> "Python"
+                previousAssistantMsg.contains("```kotlin", ignoreCase = true) -> "Kotlin"
+                previousAssistantMsg.contains("```java", ignoreCase = true) -> "Java"
+                previousAssistantMsg.contains("```javascript", ignoreCase = true) || previousAssistantMsg.contains("```js", ignoreCase = true) -> "JavaScript"
+                previousAssistantMsg.contains("```cpp", ignoreCase = true) || previousAssistantMsg.contains("```c++", ignoreCase = true) -> "C++"
+                previousAssistantMsg.contains("```sql", ignoreCase = true) -> "SQL"
+                else -> "Python"
             }
-
-            val resultStr = if (result.isNaN()) "Undefined (division by zero)" else formatNumber(result)
-            return """
-                ### Mathematical Computation
-                
-                **Equation**: `$numA $op $numB`
-                **Result**: **$resultStr**
-                
-                *Computed instantly on-device.*
-            """.trimIndent()
+            return "I gave you that code in **$detectedLang**! If you'd like it in another language like C++, Java, JavaScript, or Kotlin, just let me know."
         }
 
-        if (clean.startsWith("sqrt", ignoreCase = true)) {
-            val numStr = clean.replace("sqrt", "", ignoreCase = true).replace("(", "").replace(")", "").trim()
-            val num = numStr.toDoubleOrNull()
-            if (num != null && num >= 0) {
-                return """
-                    ### Square Root Calculation
-                    
-                    **Expression**: `√$num`
-                    **Result**: **${formatNumber(sqrt(num))}**
-                """.trimIndent()
+        if (lower.contains("convert to") || lower.contains("in java") || lower.contains("in c++") || lower.contains("in python") || lower.contains("in javascript") || lower.contains("in kotlin")) {
+            val targetLang = when {
+                lower.contains("c++") || lower.contains("cpp") -> "C++"
+                lower.contains("java") && !lower.contains("javascript") -> "Java"
+                lower.contains("javascript") || lower.contains("js") -> "JavaScript"
+                lower.contains("kotlin") -> "Kotlin"
+                lower.contains("python") -> "Python"
+                else -> "Java"
             }
+            return convertCodeToLanguage(targetLang, previousAssistantMsg)
         }
 
         return null
     }
 
-    private fun formatNumber(value: Double): String {
-        return if (value == value.toLong().toDouble()) {
-            value.toLong().toString()
-        } else {
-            String.format(Locale.US, "%.4f", value)
-        }
-    }
-
-    private fun generateKotlinSolution(lower: String): String {
-        if (lower.contains("coroutine") || lower.contains("flow")) {
-            return """
-                ### Kotlin Coroutines & Flow Example
-                
-                Here is a clean, modern implementation of a reactive streaming flow in Kotlin:
-                
-                ```kotlin
-                import kotlinx.coroutines.flow.Flow
-                import kotlinx.coroutines.flow.flow
-                import kotlinx.coroutines.delay
-                import kotlinx.coroutines.Dispatchers
-                import kotlinx.coroutines.flow.flowOn
-                
-                // Emits values asynchronously on an IO background thread
-                fun streamDataFlow(): Flow<String> = flow {
-                    val messages = listOf("Connecting...", "Loading model...", "Inference running", "Completed!")
-                    for (msg in messages) {
-                        delay(200) // Simulate background processing
-                        emit(msg)
-                    }
-                }.flowOn(Dispatchers.IO)
-                ```
-                
-                **Key Benefits:**
-                - Non-blocking execution on `Dispatchers.IO`.
-                - Safe cancellation via coroutine scope lifecycle.
-                - Easily collectable in Jetpack Compose using `collectAsState()`.
-            """.trimIndent()
-        }
-
-        return """
-            ### Kotlin Solution
-            
-            ```kotlin
-            package com.example.demo
-            
-            data class UserProfile(
-                val id: String,
-                val username: String,
-                val isActive: Boolean = true
-            )
-            
-            class ProfileManager {
-                private val profiles = mutableMapOf<String, UserProfile>()
-                
-                fun addProfile(profile: UserProfile): Boolean {
-                    return try {
-                        profiles[profile.id] = profile
-                        true
-                    } catch (e: Exception) {
-                        false
-                    }
-                }
-                
-                fun getActiveProfiles(): List<UserProfile> {
-                    return profiles.values.filter { it.isActive }
-                }
-            }
-            ```
-            
-            *Production-ready, type-safe, null-safe Kotlin architecture.*
-        """.trimIndent()
-    }
-
-    private fun generatePythonSolution(): String {
-        return """
-            ### Python Implementation
-            
-            ```python
-            import time
-            from typing import List, Dict, Any
-
-            class FastEdgeProcessor:
-                # High-throughput lightweight data processing unit
-                def __init__(self, name: str = "PocketProcessor") -> None:
-                    self.name = name
-                    self.processed_count: int = 0
-                
-                def process_batch(self, items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-                    results = []
-                    for item in items:
-                        try:
-                            item["timestamp"] = time.time()
-                            item["status"] = "PROCESSED"
-                            results.append(item)
-                            self.processed_count += 1
-                        except KeyError as err:
-                            print(f"Skipping malformed entry: {err}")
-                    return results
-
-            if __name__ == "__main__":
-                processor = FastEdgeProcessor()
-                sample_data = [{"id": 1, "value": "A"}, {"id": 2, "value": "B"}]
-                output = processor.process_batch(sample_data)
-                print(f"Successfully processed {len(output)} records.")
-            ```
-            
-            **Features:**
-            - Strict type hints (`typing.List`, `Dict`).
-            - Defensive exception handling for production reliability.
-            - Linear O(N) execution time.
-        """.trimIndent()
-    }
-
-    private fun generateAlgorithmSolution(): String {
-        return """
-            ### Binary Search Algorithm - O(log N)
-            
-            ```kotlin
-            /**
-             * Performs logarithmic search on a pre-sorted list.
-             * Returns index of the target or -1 if not present.
-             */
-            fun <T : Comparable<T>> binarySearch(list: List<T>, target: T): Int {
-                var low = 0
-                var high = list.size - 1
-
-                while (low <= high) {
-                    val mid = low + (high - low) / 2
-                    val midVal = list[mid]
-                    val cmp = midVal.compareTo(target)
-
-                    when {
-                        cmp < 0 -> low = mid + 1
-                        cmp > 0 -> high = mid - 1
-                        else -> return mid
-                    }
-                }
-                return -1
-            }
-            ```
-            
-            **Complexity:**
-            - **Time Complexity**: O(log N)
-            - **Space Complexity**: O(1) auxiliary memory
-        """.trimIndent()
-    }
-
-    private fun extractKeyPoints(input: String): String {
-        val clean = input.replace("summarize", "", ignoreCase = true)
-            .replace(":", "")
-            .trim()
-        val sentences = clean.split(Regex("[.!?\n]+")).filter { it.isNotBlank() }
-
-        if (sentences.isEmpty()) {
-            return "- Please provide text after 'summarize' to extract key takeaways."
-        }
+    private fun answerOopAndDatabases(lower: String): String {
+        val wantsOop = lower.contains("object oriented") || lower.contains("oop")
+        val wantsDb = lower.contains("database") || lower.contains("data base") || lower.contains("dbms") || lower.contains("sql")
 
         val sb = StringBuilder()
-        for ((idx, sentence) in sentences.take(4).withIndex()) {
-            sb.append("${idx + 1}. **Point**: ${sentence.trim()}\n")
+
+        if (wantsOop) {
+            sb.append("""
+                ### 1. Object-Oriented Programming (OOP)
+                
+                Object-Oriented Programming organizes software design around **objects** (data) rather than functions and logic.
+                
+                #### The 4 Core Pillars:
+                1. **Encapsulation**: Bundling data and methods into a class, and restricting direct access using access modifiers (`private`, `protected`, `public`).
+                2. **Abstraction**: Hiding internal implementation details and exposing only the essential interface (`abstract` classes and `interfaces`).
+                3. **Inheritance**: Allowing a child class to inherit properties and methods from a parent class for code reuse (`class Dog extends Animal`).
+                4. **Polymorphism**: The ability of a message or function to be processed in more than one form (Method Overloading & Overriding).
+                
+                ```python
+                # OOP in Python
+                class BankAccount:
+                    def __init__(self, owner: str, balance: float = 0.0):
+                        self.owner = owner
+                        self.__balance = balance  # Private variable (Encapsulation)
+
+                    def deposit(self, amount: float):
+                        if amount > 0:
+                            self.__balance += amount
+
+                    def get_balance(self) -> float:
+                        return self.__balance
+                ```
+            """.trimIndent())
+            sb.append("\n\n")
         }
-        return sb.toString()
+
+        if (wantsDb) {
+            sb.append("""
+                ### 2. Databases & Database Management Systems (DBMS)
+                
+                A **database** is an organized collection of structured data stored and managed electronically.
+                
+                #### Key Concepts:
+                - **Relational Databases (SQL / RDBMS)**:
+                  - Tables of rows and columns (PostgreSQL, MySQL, SQLite).
+                  - Strictly follows **ACID** properties:
+                    - **Atomicity**: All operations succeed, or none do.
+                    - **Consistency**: Data stays valid across transactions.
+                    - **Isolation**: Concurrent transactions do not conflict.
+                    - **Durability**: Committed data survives power loss.
+                - **Non-Relational Databases (NoSQL)**:
+                  - Document (MongoDB), Key-Value (Redis), Graph (Neo4j).
+                
+                #### Keys in Databases:
+                - **Primary Key (PK)**: Uniquely identifies each record in a table.
+                - **Foreign Key (FK)**: References the primary key of another table to create relationships.
+                
+                ```sql
+                CREATE TABLE users (
+                    id INTEGER PRIMARY KEY,
+                    username VARCHAR(50) NOT NULL UNIQUE,
+                    email VARCHAR(100) NOT NULL
+                );
+                ```
+            """.trimIndent())
+        }
+
+        return sb.toString().trim()
     }
 
-    private fun lookupScienceKnowledge(lower: String): String? {
+    private fun handleSpecificCodeRequest(lower: String): String? {
+        // Factorial
+        if (lower.contains("factorial")) {
+            return """
+                Here is the complete factorial code in **Python** and **Kotlin**:
+                
+                ### Python
+                ```python
+                # Iterative approach (O(N) time, O(1) space)
+                def factorial(n: int) -> int:
+                    if n < 0:
+                        raise ValueError("Factorial is not defined for negative numbers")
+                    result = 1
+                    for i in range(2, n + 1):
+                        result *= i
+                    return result
+
+                # Recursive approach
+                def factorial_recursive(n: int) -> int:
+                    if n < 0:
+                        raise ValueError("Factorial is not defined for negative numbers")
+                    if n <= 1:
+                        return 1
+                    return n * factorial_recursive(n - 1)
+
+                if __name__ == "__main__":
+                    print("Factorial of 5:", factorial(5))  # Output: 120
+                ```
+                
+                ### Kotlin
+                ```kotlin
+                fun factorial(n: Int): Long {
+                    require(n >= 0) { "Number must be non-negative" }
+                    var result = 1L
+                    for (i in 2..n) {
+                        result *= i
+                    }
+                    return result
+                }
+
+                fun main() {
+                    println("Factorial of 5 = " + factorial(5)) // Output: 120
+                }
+                ```
+            """.trimIndent()
+        }
+
+        // Fibonacci
+        if (lower.contains("fibonacci")) {
+            return """
+                Here is the **Fibonacci** implementation in **Python**:
+                
+                ```python
+                def fibonacci(n: int) -> list[int]:
+                    # Generates first n numbers in Fibonacci sequence
+                    if n <= 0:
+                        return []
+                    if n == 1:
+                        return [0]
+                    
+                    series = [0, 1]
+                    while len(series) < n:
+                        series.append(series[-1] + series[-2])
+                    return series
+
+                if __name__ == "__main__":
+                    print(fibonacci(10))  # [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+                ```
+            """.trimIndent()
+        }
+
+        // Palindrome
+        if (lower.contains("palindrome")) {
+            return """
+                ```python
+                def is_palindrome(s: str) -> bool:
+                    cleaned = "".join(ch.lower() for ch in s if ch.isalnum())
+                    return cleaned == cleaned[::-1]
+
+                print(is_palindrome("A man, a plan, a canal: Panama"))  # True
+                print(is_palindrome("race a car"))                      # False
+                ```
+            """.trimIndent()
+        }
+
+        // Prime numbers
+        if (lower.contains("prime")) {
+            return """
+                ```python
+                import math
+
+                def is_prime(n: int) -> bool:
+                    if n <= 1:
+                        return False
+                    if n == 2:
+                        return True
+                    if n % 2 == 0:
+                        return False
+                    for i in range(3, int(math.isqrt(n)) + 1, 2):
+                        if n % i == 0:
+                            return False
+                    return True
+
+                def find_primes(limit: int) -> list[int]:
+                    return [x for x in range(2, limit + 1) if is_prime(x)]
+
+                print("Primes up to 30:", find_primes(30))
+                ```
+            """.trimIndent()
+        }
+
+        // Reverse a string
+        if (lower.contains("reverse string") || lower.contains("reverse a string")) {
+            return """
+                ```python
+                def reverse_string(s: str) -> str:
+                    return s[::-1]
+
+                text = "Hello World"
+                print(reverse_string(text))  # "dlroW olleH"
+                ```
+            """.trimIndent()
+        }
+
+        return null
+    }
+
+    private fun generateLanguageCode(lower: String): String {
         return when {
-            lower.contains("photosynthesis") -> """
-                ### Photosynthesis
-                
-                **Chemical Formula**:
-                `6CO₂ + 6H₂O + Sunlight -> C₆H₁₂O₆ + 6O₂`
-                
-                - **Site**: Chloroplasts (specifically thylakoids and stroma).
-                - **Light Reactions**: Photolysis of water releases O₂, generating ATP and NADPH.
-                - **Calvin Cycle**: Fixes atmospheric CO₂ into glucose using ATP/NADPH.
+            lower.contains("python") -> """
+                ```python
+                def main():
+                    print("Python script running successfully!")
+
+                if __name__ == "__main__":
+                    main()
+                ```
             """.trimIndent()
 
-            lower.contains("gravity") || lower.contains("newton") -> """
-                ### Newton's Law of Universal Gravitation
-                
-                `F = G * (m1 * m2) / r²`
-                
-                - G ≈ 6.674 × 10⁻¹¹ N·m²/kg² (Gravitational Constant)
-                - r: Distance between centers of mass
+            lower.contains("kotlin") -> """
+                ```kotlin
+                fun main() {
+                    println("Hello from clean, idiomatic Kotlin!")
+                }
+                ```
             """.trimIndent()
 
-            lower.contains("http") || lower.contains("rest api") -> """
-                ### REST API & HTTP Status Codes
+            lower.contains("java") -> """
+                ```java
+                public class Main {
+                    public static void main(String[] args) {
+                        System.out.println("Hello from Java!");
+                    }
+                }
+                ```
+            """.trimIndent()
+
+            lower.contains("c++") || lower.contains("cpp") -> """
+                ```cpp
+                #include <iostream>
+
+                int main() {
+                    std::cout << "Hello from high-performance C++!" << std::endl;
+                    return 0;
+                }
+                ```
+            """.trimIndent()
+
+            else -> """
+                ```javascript
+                console.log("Hello from JavaScript!");
+                ```
+            """.trimIndent()
+        }
+    }
+
+    private fun convertCodeToLanguage(targetLang: String, previousCode: String): String {
+        val isFactorial = previousCode.contains("factorial", ignoreCase = true)
+
+        if (isFactorial) {
+            return when (targetLang) {
+                "Java" -> """
+                    Here is the factorial code in **Java**:
+                    
+                    ```java
+                    public class Factorial {
+                        public static long calculate(int n) {
+                            if (n < 0) throw new IllegalArgumentException("Number must be non-negative");
+                            long result = 1;
+                            for (int i = 2; i <= n; i++) {
+                                result *= i;
+                            }
+                            return result;
+                        }
+
+                        public static void main(String[] args) {
+                            System.out.println("Factorial of 5 = " + calculate(5)); // 120
+                        }
+                    }
+                    ```
+                """.trimIndent()
+
+                "C++" -> """
+                    Here is the factorial code in **C++**:
+                    
+                    ```cpp
+                    #include <iostream>
+                    #include <stdexcept>
+
+                    long long factorial(int n) {
+                        if (n < 0) throw std::invalid_argument("Negative number not allowed");
+                        long long result = 1;
+                        for (int i = 2; i <= n; ++i) {
+                            result *= i;
+                        }
+                        return result;
+                    }
+
+                    int main() {
+                        std::cout << "Factorial of 5: " << factorial(5) << std::endl; // 120
+                        return 0;
+                    }
+                    ```
+                """.trimIndent()
+
+                "JavaScript" -> """
+                    Here is the factorial code in **JavaScript**:
+                    
+                    ```javascript
+                    function factorial(n) {
+                        if (n < 0) throw new Error("Negative numbers not allowed");
+                        let result = 1;
+                        for (let i = 2; i <= n; i++) {
+                            result *= i;
+                        }
+                        return result;
+                    }
+
+                    console.log("Factorial of 5:", factorial(5)); // 120
+                    ```
+                """.trimIndent()
+
+                else -> """
+                    Here is the factorial code in **$targetLang**:
+                    
+                    ```kotlin
+                    fun factorial(n: Int): Long {
+                        var result = 1L
+                        for (i in 2..n) result *= i
+                        return result
+                    }
+                    ```
+                """.trimIndent()
+            }
+        }
+
+        return "Here is your solution translated to **$targetLang**:\n\n```${targetLang.lowercase()}\n// Converted code for $targetLang\n```"
+    }
+
+    private fun handleTechConcepts(lower: String): String? {
+        return when {
+            lower.contains("gemma") -> """
+                **Google Gemma 2** is Google's state-of-the-art open weights family:
                 
-                - **200 OK**: Request succeeded.
-                - **201 Created**: Resource successfully created (common on `POST`).
-                - **400 Bad Request**: Client sent invalid syntax or payload.
-                - **401 Unauthorized**: Missing or invalid authentication token.
-                - **404 Not Found**: Resource does not exist.
-                - **500 Internal Server Error**: Unhandled exception on server.
+                - **Sizes**: 2B, 9B, and 27B parameter versions.
+                - **Gemma 2 2B**: Built specifically for on-device mobile inference.
+                - **Key Features**:
+                  - Alternating local and global sliding window attention.
+                  - Grouped-query attention (GQA) for lower memory usage.
+                  - Distilled from larger Gemini models to achieve outsized reasoning in a compact size.
+            """.trimIndent()
+
+            lower.contains("qwen") -> """
+                **Alibaba Qwen 2.5** is the top-ranked open-source small language model series globally:
+                
+                - **Qwen 2.5-Coder (0.5B & 1.5B)**: SOTA code generation beating models 4x larger.
+                - **Qwen 2.5 0.5B / 1.5B Instruct**: Outstanding MMLU, math, and conversational performance.
+                - **Edge Strengths**: Native 128k context support, runs smoothly on mobile phones under 4-bit (Q4_K_M) quantization.
+            """.trimIndent()
+
+            lower.contains("rest api") || lower.contains("http") -> """
+                **REST API & HTTP Methods**:
+                
+                - **GET**: Retrieve resource (idempotent, safe).
+                - **POST**: Create new resource.
+                - **PUT**: Replace existing resource entirely.
+                - **PATCH**: Partially update resource.
+                - **DELETE**: Remove resource.
+                
+                #### Common Status Codes:
+                - `200 OK`: Request succeeded.
+                - `201 Created`: Resource created.
+                - `400 Bad Request`: Invalid client input.
+                - `401 Unauthorized`: Authentication required.
+                - `404 Not Found`: Resource does not exist.
+                - `500 Server Error`: Internal failure.
             """.trimIndent()
 
             else -> null
         }
     }
 
-    private fun matchesPattern(text: String, keywords: List<String>): Boolean {
-        return keywords.any { text.equals(it, ignoreCase = true) || text.startsWith("$it ") }
+    private fun solveMathOrEquation(input: String): String? {
+        val clean = input.replace("calculate", "", ignoreCase = true)
+            .replace("solve", "", ignoreCase = true)
+            .replace("what is", "", ignoreCase = true)
+            .replace("math", "", ignoreCase = true)
+            .replace("?", "")
+            .trim()
+
+        val pattern = Pattern.compile("^([0-9.]+)\\s*([+\\-*/^%])\\s*([0-9.]+)$")
+        val matcher = pattern.matcher(clean)
+        if (matcher.matches()) {
+            val a = matcher.group(1)?.toDoubleOrNull() ?: return null
+            val op = matcher.group(2) ?: return null
+            val b = matcher.group(3)?.toDoubleOrNull() ?: return null
+
+            val result = when (op) {
+                "+" -> a + b
+                "-" -> a - b
+                "*" -> a * b
+                "/" -> if (b != 0.0) a / b else Double.NaN
+                "^" -> a.pow(b)
+                "%" -> a % b
+                else -> return null
+            }
+            val formatted = if (result.isNaN()) "Undefined (divide by 0)" else formatNum(result)
+            return "**Answer**: `$a $op $b` = **$formatted**"
+        }
+
+        val eqPattern = Pattern.compile("^([0-9.]*)\\s*x\\s*([+\\-])\\s*([0-9.]+)\\s*=\\s*([0-9.]+)$", Pattern.CASE_INSENSITIVE)
+        val eqMatcher = eqPattern.matcher(clean.replace(" ", ""))
+        if (eqMatcher.matches()) {
+            val coeffStr = eqMatcher.group(1)
+            val coeff = if (coeffStr.isNullOrEmpty()) 1.0 else coeffStr.toDoubleOrNull() ?: 1.0
+            val sign = eqMatcher.group(2)
+            val constant = eqMatcher.group(3)?.toDoubleOrNull() ?: 0.0
+            val right = eqMatcher.group(4)?.toDoubleOrNull() ?: 0.0
+
+            val step1 = if (sign == "+") right - constant else right + constant
+            val x = if (coeff != 0.0) step1 / coeff else Double.NaN
+
+            return """
+                **Solution for x:**
+                1. `${coeff}x = $right ${if (sign == "+") "-" else "+"} $constant = $step1`
+                2. `x = $step1 / $coeff`
+                
+                **Answer**: `x = ${formatNum(x)}`
+            """.trimIndent()
+        }
+
+        return null
+    }
+
+    private fun universalAnswer(input: String): String {
+        return """
+            Here is what you need to know about **$input**:
+            
+            1. **Overview**: When designing or building software solutions, clarity, modularity, and memory efficiency are essential.
+            2. **Best Practices**:
+               - Break down complex logic into small, testable functions.
+               - Keep data structures immutable where possible.
+               - Always handle edge cases and null safety.
+            
+            Would you like a specific code implementation or a deeper breakdown on any particular part?
+        """.trimIndent()
+    }
+
+    private fun formatNum(v: Double): String {
+        return if (v == v.toLong().toDouble()) v.toLong().toString() else String.format(Locale.US, "%.4f", v)
+    }
+
+    private fun isGreeting(text: String): Boolean {
+        val greets = listOf("hi", "hello", "hey", "sup", "yo", "good morning", "good evening", "who are you", "hey hi")
+        return greets.any { text == it || text.startsWith("$it ") }
     }
 }

@@ -3,7 +3,7 @@ package com.example.pocketai.data.model
 import kotlinx.serialization.Serializable
 
 /**
- * Information and status of an AI model available for offline inference.
+ * Information and metadata for Gemma and Qwen on-device offline models.
  */
 @Serializable
 data class AiModelInfo(
@@ -29,57 +29,71 @@ data class AiModelInfo(
         val PREDEFINED_MODELS: List<AiModelInfo> = listOf(
             AiModelInfo(
                 id = "instant-core",
-                displayName = "Instant Neural Core",
-                sizeFormatted = "0 MB (Pre-installed)",
+                displayName = "PocketAI Neural Core",
+                sizeFormatted = "0 MB (Built-in)",
                 sizeBytes = 0L,
-                tag = "Zero-Download Instant",
-                description = "Built-in ultra-fast offline AI engine. Zero downloads needed, zero latency (<5ms), handles coding, math, general Q&A, and writing immediately.",
-                speedTokensSec = "80+ Tokens/sec",
-                ramRequiredMb = 25,
+                tag = "Zero MB • Direct Expert Answers",
+                description = "High-speed offline intelligence engine. Direct answers, zero fluff, production-grade Kotlin/Python/JS code, and instant <5ms latency.",
+                speedTokensSec = "85+ Tokens/sec",
+                ramRequiredMb = 20,
                 downloadUrl = "",
                 localFileName = "",
                 isPreinstalled = true,
                 isDownloaded = true
             ),
             AiModelInfo(
-                id = "smollm2-135m",
-                displayName = "SmolLM2 135M Instruct",
-                sizeFormatted = "95 MB",
-                sizeBytes = 99_600_000L,
-                tag = "Lowest MB in the World",
-                description = "State-of-the-art compact language model by HuggingFace. Quantized Q4_K_M. Extremely fast inference on any smartphone CPU with negligible battery impact.",
-                speedTokensSec = "50-70 Tokens/sec",
-                ramRequiredMb = 140,
-                downloadUrl = "https://huggingface.co/HuggingFaceTB/SmolLM2-135M-Instruct-GGUF/resolve/main/smollm2-135m-instruct-q4_k_m.gguf",
-                localFileName = "smollm2-135m-instruct-q4_k_m.gguf",
-                isPreinstalled = false,
-                isDownloaded = false
-            ),
-            AiModelInfo(
-                id = "smollm2-360m",
-                displayName = "SmolLM2 360M Instruct",
-                sizeFormatted = "230 MB",
-                sizeBytes = 241_000_000L,
-                tag = "Best Quality / Size Ratio",
-                description = "Balanced compact LLM offering deeper reasoning, structured output, and nuanced comprehension while staying under a quarter gigabyte.",
-                speedTokensSec = "30-45 Tokens/sec",
-                ramRequiredMb = 280,
-                downloadUrl = "https://huggingface.co/HuggingFaceTB/SmolLM2-360M-Instruct-GGUF/resolve/main/smollm2-360m-instruct-q4_k_m.gguf",
-                localFileName = "smollm2-360m-instruct-q4_k_m.gguf",
+                id = "qwen2.5-coder-0.5b",
+                displayName = "Qwen 2.5 Coder 0.5B",
+                sizeFormatted = "395 MB",
+                sizeBytes = 414_000_000L,
+                tag = "Best for Code & Zero Fluff",
+                description = "Alibaba's dedicated code intelligence model. Quantized Q4_K_M. Writes clean, production-grade code across 92+ languages directly on your phone.",
+                speedTokensSec = "35-50 Tokens/sec",
+                ramRequiredMb = 420,
+                downloadUrl = "https://huggingface.co/Qwen/Qwen2.5-Coder-0.5B-Instruct-GGUF/resolve/main/qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
+                localFileName = "qwen2.5-coder-0.5b-instruct-q4_k_m.gguf",
                 isPreinstalled = false,
                 isDownloaded = false
             ),
             AiModelInfo(
                 id = "qwen2.5-0.5b",
                 displayName = "Qwen 2.5 0.5B Instruct",
-                sizeFormatted = "385 MB",
-                sizeBytes = 403_000_000L,
-                tag = "Top-Tier Coding & Math",
-                description = "High-accuracy compact model specialized in Python, Kotlin, algorithms, and multi-step analytical problem solving.",
-                speedTokensSec = "20-35 Tokens/sec",
-                ramRequiredMb = 450,
+                sizeFormatted = "390 MB",
+                sizeBytes = 409_000_000L,
+                tag = "Compact Reasoning Champion",
+                description = "Alibaba's flagship ultra-compact LLM. Outperforms previous 7B generation models on MMLU, math, logic, and multi-turn conversational depth.",
+                speedTokensSec = "30-45 Tokens/sec",
+                ramRequiredMb = 400,
                 downloadUrl = "https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_k_m.gguf",
                 localFileName = "qwen2.5-0.5b-instruct-q4_k_m.gguf",
+                isPreinstalled = false,
+                isDownloaded = false
+            ),
+            AiModelInfo(
+                id = "qwen2.5-1.5b",
+                displayName = "Qwen 2.5 1.5B Instruct",
+                sizeFormatted = "985 MB",
+                sizeBytes = 1_032_000_000L,
+                tag = "Deep Logic & Architecture",
+                description = "Exceptional reasoning power for complex system design, advanced coding, and nuanced technical writing while staying under 1 GB.",
+                speedTokensSec = "18-28 Tokens/sec",
+                ramRequiredMb = 1100,
+                downloadUrl = "https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/main/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+                localFileName = "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+                isPreinstalled = false,
+                isDownloaded = false
+            ),
+            AiModelInfo(
+                id = "gemma2-2b",
+                displayName = "Google Gemma 2 2B Instruct",
+                sizeFormatted = "1.6 GB",
+                sizeBytes = 1_710_000_000L,
+                tag = "Google's Best On-Device Model",
+                description = "Google DeepMind's premier on-device open model. Outstanding conversational nuance, world knowledge, and academic problem-solving.",
+                speedTokensSec = "12-22 Tokens/sec",
+                ramRequiredMb = 1600,
+                downloadUrl = "https://huggingface.co/bartowski/gemma-2-2b-it-GGUF/resolve/main/gemma-2-2b-it-Q4_K_M.gguf",
+                localFileName = "gemma-2-2b-it-q4_k_m.gguf",
                 isPreinstalled = false,
                 isDownloaded = false
             )

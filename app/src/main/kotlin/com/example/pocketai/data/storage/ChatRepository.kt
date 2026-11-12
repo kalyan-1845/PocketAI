@@ -1,0 +1,109 @@
+package com.example.pocketai.data.storage
+
+import android.content.Context
+import com.example.pocketai.data.model.AppSettings
+import com.example.pocketai.data.model.ChatMessage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import java.io.File
+
+/**
+ * Manages conversation history and local user settings.
+ */
+class ChatRepository(private val context: Context) {
+
+    private val json = Json {
+        ignoreUnknownKeys = true
+        prettyPrint = false
+    }
+
+    private val messagesFile = File(context.filesDir, "chat_history.json")
+    private val settingsFile = File(context.filesDir, "app_settings.json")
+
+    private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    val messages: StateFlow<List<ChatMessage>> = _messages.asStateFlow()
+
+    private val _settings = MutableStateFlow(AppSettings())
+    val settings: StateFlow<AppSettings> = _settings.asStateFlow()
+
+    init {
+        loadHistory()
+        loadSettings()
+    }
+
+    private fun loadHistory() {
+        try {
+            if (messagesFile.exists()) {
+                val content = messagesFile.readText()
+                if (content.isNotBlank()) {
+                    val list = json.decodeFromString<List<ChatMessage>>(content)
+                    _messages.value = list
+                    return
+                }
+            }
+        } catch (e: Exception) {
+            // Fallback to default introductory message
+        }
+
+        // Add welcome message if history is empty
+        val initialWelcome = ChatMessage(
+            text = "Welcome to **PocketAI**! I run 100% offline directly on your device. Ask me to write code, solve math problems, explain algorithms, or analyze text.",
+            isUser = false,
+            modelUsed = "Instant Neural Core (0 MB)"
+        )
+        _messages.value = listOf(initialWelcome)
+    }
+
+    suspend fun saveHistory() = withContext(Dispatchers.IO) {
+        try {
+            val content = json.encodeToString(_messages.value)
+            messagesFile.writeText(content)
+        } catch (_: Exception) {}
+    }
+
+    fun addMessage(message: ChatMessage) {
+        _messages.value = _messages.value + message
+    }
+
+    fun updateLastMessage(transform: (ChatMessage) -> ChatMessage) {
+        val current = _messages.value.toMutableList()
+        if (current.isNotEmpty()) {
+            val lastIdx = current.size - 1
+            current[lastIdx] = transform(current[lastIdx])
+            _messages.value = current
+        }
+    }
+
+    suspend fun clearHistory() = withContext(Dispatchers.IO) {
+        _messages.value = emptyList()
+        try {
+            if (messagesFile.exists()) {
+                messagesFile.delete()
+            }
+        } catch (_: Exception) {}
+    }
+
+    private fun loadSettings() {
+        try {
+            if (settingsFile.exists()) {
+                val content = settingsFile.readText()
+                if (content.isNotBlank()) {
+                    _settings.value = json.decodeFromString<AppSettings>(content)
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
+    suspend fun updateSettings(transform: (AppSettings) -> AppSettings) = withContext(Dispatchers.IO) {
+        val updated = transform(_settings.value)
+        _settings.value = updated
+        try {
+            settingsFile.writeText(json.encodeToString(updated))
+        } catch (_: Exception) {}
+    }
+}

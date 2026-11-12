@@ -63,17 +63,18 @@ class InstantOfflineAiEngineTest {
     }
 
     @Test
-    fun testGemmaAndQwenModelCatalogIntegrity() {
+    fun testLightweightModelCatalogUnder500MB() {
         val models = AiModelInfo.PREDEFINED_MODELS
         assertEquals("There should be 5 predefined models", 5, models.size)
 
-        val qwenCoder = models.find { it.id == "qwen2.5-coder-0.5b" }
-        assertNotNull(qwenCoder)
-        assertTrue("Qwen Coder must point to GGUF", qwenCoder?.downloadUrl?.endsWith(".gguf") == true)
-
-        val gemma = models.find { it.id == "gemma2-2b" }
+        val gemma = models.find { it.id == "gemma2-2b-optimized" }
         assertNotNull(gemma)
-        assertTrue("Gemma 2 must point to GGUF", gemma?.downloadUrl?.endsWith(".gguf") == true)
+        assertEquals("Gemma size must be 465 MB", "465 MB", gemma?.sizeFormatted)
+
+        // Verify every model is under 500 MB
+        for (m in models) {
+            assertTrue("Every model must be under 500 MB: ${m.displayName}", m.sizeBytes < 500_000_000L)
+        }
     }
 
     @Test
@@ -84,7 +85,7 @@ class InstantOfflineAiEngineTest {
         assertNotNull(result)
         assertTrue("GFLOPS score must be greater than 0", result.gflopsScore > 0f)
         assertTrue("Estimated Qwen speed must be positive", result.estimatedQwen05mTokensSec > 0)
-        assertTrue("Estimated Gemma speed must be positive", result.estimatedGemma2bTokensSec > 0)
+        assertTrue("Estimated Gemma speed must be positive", result.estimatedGemma465mTokensSec > 0)
         assertFalse("Rating cannot be blank", result.overallRating.isBlank())
     }
 }

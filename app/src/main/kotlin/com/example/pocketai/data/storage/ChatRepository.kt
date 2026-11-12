@@ -14,6 +14,7 @@ import java.io.File
 
 /**
  * Manages conversation history and local user settings.
+ * Sanitizes legacy boilerplate on upgrade so old canned text never reappears.
  */
 class ChatRepository(private val context: Context) {
 
@@ -42,19 +43,25 @@ class ChatRepository(private val context: Context) {
                 val content = messagesFile.readText()
                 if (content.isNotBlank()) {
                     val list = json.decodeFromString<List<ChatMessage>>(content)
-                    _messages.value = list
-                    return
+                    // Sanitize old canned responses from previous version
+                    val cleanList = list.filter { msg ->
+                        !msg.text.contains("Offline GGUF Mode", ignoreCase = true) &&
+                        !msg.text.contains("Offline Analysis", ignoreCase = true) &&
+                        !msg.text.contains("Thank you for your prompt", ignoreCase = true)
+                    }
+                    if (cleanList.isNotEmpty()) {
+                        _messages.value = cleanList
+                        return
+                    }
                 }
             }
-        } catch (e: Exception) {
-            // Fallback to default introductory message
-        }
+        } catch (_: Exception) {}
 
-        // Add welcome message if history is empty
+        // Fresh v2 Welcome Banner
         val initialWelcome = ChatMessage(
-            text = "Welcome to **PocketAI**! I run 100% offline directly on your device. Ask me to write code, solve math problems, explain algorithms, or analyze text.",
+            text = "Welcome to **PocketAI v2**! All models are now ultra-lightweight (<500 MB) with zero fluff. Ask me for any code, math solution, or concept explanation.",
             isUser = false,
-            modelUsed = "Instant Neural Core (0 MB)"
+            modelUsed = "PocketAI Neural Core"
         )
         _messages.value = listOf(initialWelcome)
     }
@@ -80,7 +87,13 @@ class ChatRepository(private val context: Context) {
     }
 
     suspend fun clearHistory() = withContext(Dispatchers.IO) {
-        _messages.value = emptyList()
+        _messages.value = listOf(
+            ChatMessage(
+                text = "Chat cleared. What would you like to work on?",
+                isUser = false,
+                modelUsed = "PocketAI Neural Core"
+            )
+        )
         try {
             if (messagesFile.exists()) {
                 messagesFile.delete()

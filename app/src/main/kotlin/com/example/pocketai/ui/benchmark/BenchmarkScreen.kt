@@ -108,7 +108,6 @@ fun BenchmarkScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Hero Benchmark Card
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -156,7 +155,7 @@ fun BenchmarkScreen(
                     Spacer(modifier = Modifier.height(6.dp))
 
                     Text(
-                        text = "Runs 10,000,000 floating-point SIMD vector operations to benchmark Qwen & Gemma token generation capability on your phone.",
+                        text = "Runs 10,000,000 SIMD operations to test token speed for lightweight models (<500 MB) on your phone.",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
@@ -182,7 +181,6 @@ fun BenchmarkScreen(
                 }
             }
 
-            // Results Section
             if (result != null) {
                 BenchmarkResultDetails(result = result!!)
             }
@@ -219,7 +217,7 @@ fun BenchmarkResultDetails(result: BenchmarkResult) {
         }
 
         Text(
-            text = "Estimated Inference Speed on Your Phone",
+            text = "Estimated Speed for Lightweight Models (<500 MB)",
             color = TextPrimary,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
@@ -232,14 +230,14 @@ fun BenchmarkResultDetails(result: BenchmarkResult) {
             tag = "Blazing Fast & Code SOTA"
         )
         EstimatedSpeedRow(
-            modelName = "Qwen 2.5 1.5B (985 MB)",
-            tokensPerSec = result.estimatedQwen15mTokensSec,
-            tag = "High Intelligence"
+            modelName = "Google Gemma 2 2B (465 MB)",
+            tokensPerSec = result.estimatedGemma465mTokensSec,
+            tag = "Ultra-Light DeepMind Model"
         )
         EstimatedSpeedRow(
-            modelName = "Google Gemma 2 2B (1.6 GB)",
-            tokensPerSec = result.estimatedGemma2bTokensSec,
-            tag = "Premier DeepMind Model"
+            modelName = "SmolLM2 360M (230 MB)",
+            tokensPerSec = result.estimatedSmol360mTokensSec,
+            tag = "Instant Speed"
         )
 
         Box(

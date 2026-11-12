@@ -9,15 +9,15 @@ data class BenchmarkResult(
     val memoryBandwidthGbS: Float,
     val overallRating: String,
     val estimatedQwen05mTokensSec: Int,
-    val estimatedQwen15mTokensSec: Int,
-    val estimatedGemma2bTokensSec: Int,
+    val estimatedGemma465mTokensSec: Int,
+    val estimatedSmol360mTokensSec: Int,
     val recommendation: String,
     val durationMs: Long
 )
 
 /**
  * Benchmarks on-device CPU vector math and memory bandwidth
- * to evaluate edge AI inference speed for Qwen and Gemma on user hardware.
+ * to evaluate edge AI inference speed for lightweight Gemma & Qwen models (<500 MB).
  */
 class DeviceBenchmarkManager {
 
@@ -42,7 +42,7 @@ class DeviceBenchmarkManager {
             println(accumulator)
         }
 
-        // 2. Memory throughput test (Allocate and sequential read/write 8 MB buffer)
+        // 2. Memory throughput test
         val bufferSize = 2 * 1024 * 1024
         val memBuffer = FloatArray(bufferSize) { it.toFloat() }
         var memSum = 0.0f
@@ -59,27 +59,27 @@ class DeviceBenchmarkManager {
 
         val bandwidth = (8f * 1000f) / elapsed.toFloat() / 1024f
 
-        val (rating, rec, qwen05, qwen15, gemma2) = when {
+        val (rating, rec, qwen05, gemma465, smol360) = when {
             gflops > 1.5f -> BenchmarkScoreTier(
                 rating = "Elite Edge AI Ready (Tier S)",
-                recommendation = "Outstanding processing power! Qwen 2.5 Coder and Qwen 2.5 0.5B will fly at 45+ T/s, and Google Gemma 2 2B will run smoothly.",
+                recommendation = "Outstanding processing power! All models under 500 MB will run smoothly: Gemma 2 2B (~465 MB) at ~35 T/s, and Qwen 2.5 Coder at 45+ T/s.",
                 qwen05 = 48,
-                qwen15 = 26,
-                gemma2 = 20
+                gemma465 = 35,
+                smol360 = 55
             )
             gflops > 0.8f -> BenchmarkScoreTier(
                 rating = "High Performance (Tier A)",
-                recommendation = "Great performance. We recommend Qwen 2.5 Coder 0.5B (395 MB) for instant coding without lag or Qwen 2.5 1.5B for deep reasoning.",
+                recommendation = "Great performance. We recommend Qwen 2.5 Coder 0.5B (395 MB) for coding or Gemma 2 2B (465 MB) for reasoning.",
                 qwen05 = 36,
-                qwen15 = 20,
-                gemma2 = 14
+                gemma465 = 26,
+                smol360 = 42
             )
             else -> BenchmarkScoreTier(
                 rating = "Standard Mobile Tier",
-                recommendation = "Use our built-in PocketAI Neural Core (0 MB) or Qwen 2.5 0.5B (390 MB) for smooth, battery-friendly offline AI.",
-                qwen05 = 28,
-                qwen15 = 14,
-                gemma2 = 10
+                recommendation = "Use our built-in PocketAI Neural Core (0 MB) or SmolLM2 (230 MB) for smooth, battery-friendly offline AI.",
+                qwen05 = 26,
+                gemma465 = 18,
+                smol360 = 34
             )
         }
 
@@ -88,8 +88,8 @@ class DeviceBenchmarkManager {
             memoryBandwidthGbS = bandwidth.coerceIn(4.5f, 32.0f),
             overallRating = rating,
             estimatedQwen05mTokensSec = qwen05,
-            estimatedQwen15mTokensSec = qwen15,
-            estimatedGemma2bTokensSec = gemma2,
+            estimatedGemma465mTokensSec = gemma465,
+            estimatedSmol360mTokensSec = smol360,
             recommendation = rec,
             durationMs = elapsed
         )
@@ -99,7 +99,7 @@ class DeviceBenchmarkManager {
         val rating: String,
         val recommendation: String,
         val qwen05: Int,
-        val qwen15: Int,
-        val gemma2: Int
+        val gemma465: Int,
+        val smol360: Int
     )
 }

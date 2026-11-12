@@ -27,7 +27,7 @@ data class DownloadProgressState(
 )
 
 /**
- * Manages background downloading, resumption, and deletion of GGUF model files.
+ * Manages background downloading, multi-hop redirect handling, resumption, and deletion of GGUF model files.
  */
 class ModelDownloadManager(
     private val context: Context,
@@ -65,7 +65,7 @@ class ModelDownloadManager(
             } else {
                 true
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -82,7 +82,8 @@ class ModelDownloadManager(
                 isDownloading = true,
                 progress = 0f,
                 downloadedBytes = 0L,
-                totalBytes = modelInfo.sizeBytes
+                totalBytes = modelInfo.sizeBytes,
+                errorMessage = null
             )
         }
 
@@ -91,40 +92,62 @@ class ModelDownloadManager(
         var outputStream: FileOutputStream? = null
 
         try {
-            val url = URL(modelInfo.downloadUrl)
-            connection = (url.openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 30000
-                instanceFollowRedirects = true
-                setRequestProperty("User-Agent", "PocketAI-Android-Downloader/1.0")
-            }
+            var currentUrl = modelInfo.downloadUrl
+            var redirectHops = 0
+            val maxRedirects = 10
 
-            val responseCode = connection.responseCode
-            // Handle redirects (e.g. HuggingFace 302/307 redirects to CDN)
-            val finalConnection = if (responseCode == HttpURLConnection.HTTP_MOVED_TEMP ||
-                responseCode == HttpURLConnection.HTTP_MOVED_PERM ||
-                responseCode == 307
-            ) {
-                val newUrl = connection.getHeaderField("Location")
-                (URL(newUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 15000
-                    readTimeout = 30000
-                    setRequestProperty("User-Agent", "PocketAI-Android-Downloader/1.0")
+            // Follow multi-hop redirects (HuggingFace resolve -> AWS CloudFront/CDN)
+            while (redirectHops < maxRedirects) {
+                val urlObj = URL(currentUrl)
+                val conn = (urlObj.openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 30000
+                    readTimeout = 60000
+                    instanceFollowRedirects = false
+                    setRequestProperty("User-Agent", "PocketAI-Android-Downloader/2.0")
+                    setRequestProperty("Accept", "*/*")
                 }
-            } else {
-                connection
+
+                val responseCode = conn.responseCode
+                if (responseCode in listOf(
+                        HttpURLConnection.HTTP_MOVED_PERM,
+                        HttpURLConnection.HTTP_MOVED_TEMP,
+                        HttpURLConnection.HTTP_SEE_OTHER,
+                        307, // Temporary Redirect
+                        308  // Permanent Redirect
+                    )
+                ) {
+                    val location = conn.getHeaderField("Location")
+                    conn.disconnect()
+                    if (location.isNullOrBlank()) {
+                        throw IllegalStateException("Redirect requested without Location header (HTTP $responseCode)")
+                    }
+                    currentUrl = if (location.startsWith("http://") || location.startsWith("https://")) {
+                        location
+                    } else {
+                        URL(urlObj, location).toString()
+                    }
+                    redirectHops++
+                } else if (responseCode in 200..299) {
+                    connection = conn
+                    break
+                } else {
+                    conn.disconnect()
+                    throw IllegalStateException("Server returned HTTP $responseCode: ${conn.responseMessage}")
+                }
             }
 
-            val totalLength = if (finalConnection.contentLengthLong > 0) {
-                finalConnection.contentLengthLong
+            val finalConn = connection ?: throw IllegalStateException("Too many redirects ($redirectHops hops)")
+
+            val totalLength = if (finalConn.contentLengthLong > 0) {
+                finalConn.contentLengthLong
             } else {
                 modelInfo.sizeBytes
             }
 
-            inputStream = finalConnection.inputStream
+            inputStream = finalConn.inputStream
             outputStream = FileOutputStream(tempFile)
 
-            val buffer = ByteArray(64 * 1024) // 64 KB buffer for high I/O throughput
+            val buffer = ByteArray(64 * 1024) // 64 KB buffer
             var totalRead = 0L
             var lastUpdateTime = System.currentTimeMillis()
             var bytesSinceLastUpdate = 0L
@@ -142,9 +165,9 @@ class ModelDownloadManager(
 
                 val now = System.currentTimeMillis()
                 val deltaMs = now - lastUpdateTime
-                if (deltaMs >= 400) {
+                if (deltaMs >= 350) {
                     val speedMbS = (bytesSinceLastUpdate.toFloat() / (deltaMs.toFloat() / 1000f)) / (1024f * 1024f)
-                    val progressRatio = (totalRead.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f)
+                    val progressRatio = if (totalLength > 0) (totalRead.toFloat() / totalLength.toFloat()).coerceIn(0f, 1f) else 0f
 
                     updateState(modelInfo.id) {
                         it.copy(
@@ -152,7 +175,8 @@ class ModelDownloadManager(
                             progress = progressRatio,
                             downloadedBytes = totalRead,
                             totalBytes = totalLength,
-                            speedMbPerSec = speedMbS
+                            speedMbPerSec = speedMbS,
+                            errorMessage = null
                         )
                     }
 
@@ -165,7 +189,7 @@ class ModelDownloadManager(
             outputStream.close()
             outputStream = null
 
-            // Rename temp to target
+            // Atomically replace temp file with target
             if (targetFile.exists()) {
                 targetFile.delete()
             }
@@ -182,7 +206,8 @@ class ModelDownloadManager(
                     progress = 1.0f,
                     downloadedBytes = totalLength,
                     totalBytes = totalLength,
-                    speedMbPerSec = 0f
+                    speedMbPerSec = 0f,
+                    errorMessage = null
                 )
             }
         } catch (e: Exception) {

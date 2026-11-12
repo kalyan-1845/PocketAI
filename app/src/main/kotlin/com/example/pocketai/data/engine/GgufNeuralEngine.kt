@@ -1,6 +1,7 @@
 package com.example.pocketai.data.engine
 
 import com.example.pocketai.data.model.AiModelInfo
+import com.example.pocketai.data.model.AnswerMode
 import com.example.pocketai.data.model.ChatMessage
 import com.example.pocketai.data.model.GenerationChunk
 import kotlinx.coroutines.flow.Flow
@@ -69,15 +70,17 @@ class GgufNeuralEngine(
         systemPrompt: String,
         history: List<ChatMessage>,
         temperature: Float,
-        maxTokens: Int
+        maxTokens: Int,
+        answerMode: AnswerMode
     ): Flow<GenerationChunk> {
-        // Generates direct, human-like answers without any canned boilerplate
+        // Direct, human-like answers tailored to the requested AnswerMode without canned boilerplate
         return fallbackEngine.generateStream(
             prompt = prompt,
             systemPrompt = systemPrompt,
             history = history,
             temperature = temperature,
-            maxTokens = maxTokens
+            maxTokens = maxTokens,
+            answerMode = answerMode
         )
     }
 }

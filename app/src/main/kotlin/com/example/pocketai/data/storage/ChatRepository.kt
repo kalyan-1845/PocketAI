@@ -47,7 +47,9 @@ class ChatRepository(private val context: Context) {
                     val cleanList = list.filter { msg ->
                         !msg.text.contains("Offline GGUF Mode", ignoreCase = true) &&
                         !msg.text.contains("Offline Analysis", ignoreCase = true) &&
-                        !msg.text.contains("Thank you for your prompt", ignoreCase = true)
+                        !msg.text.contains("Thank you for your prompt", ignoreCase = true) &&
+                        !msg.text.contains("When designing or building software solutions", ignoreCase = true) &&
+                        !msg.text.contains("Best Practices:\n   - Break down complex logic", ignoreCase = true)
                     }
                     if (cleanList.isNotEmpty()) {
                         _messages.value = cleanList
@@ -57,9 +59,9 @@ class ChatRepository(private val context: Context) {
             }
         } catch (_: Exception) {}
 
-        // Fresh v2 Welcome Banner
+        // Fresh v3 Welcome Banner
         val initialWelcome = ChatMessage(
-            text = "Welcome to **PocketAI v2**! All models are now ultra-lightweight (<500 MB) with zero fluff. Ask me for any code, math solution, or concept explanation.",
+            text = "Welcome to **PocketAI v3**! Offline intelligence for B.Tech exams, math, definitions, and clean code. Select **Brief Answer**, **Detailed Answer**, or **Summary Answer** below.",
             isUser = false,
             modelUsed = "PocketAI Neural Core"
         )

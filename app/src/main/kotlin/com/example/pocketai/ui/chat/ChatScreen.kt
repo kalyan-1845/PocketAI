@@ -9,7 +9,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -66,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.pocketai.data.model.AnswerMode
 import com.example.pocketai.data.model.ChatMessage
 import com.example.pocketai.ui.components.CodeBlockView
 import com.example.pocketai.ui.components.StatBadge
@@ -93,6 +92,7 @@ fun ChatScreen(
     val messages by viewModel.messages.collectAsState()
     val isGenerating by viewModel.isGenerating.collectAsState()
     val activeEngine by viewModel.activeEngine.collectAsState()
+    val selectedMode by viewModel.selectedMode.collectAsState()
 
     var inputText by remember { mutableStateOf("") }
     val listState = rememberLazyListState()
@@ -130,11 +130,8 @@ fun ChatScreen(
             Box(modifier = Modifier.weight(1f)) {
                 if (messages.isEmpty()) {
                     EmptyChatGreeting(
-                        onSuggestionClick = { suggestion ->
-                            inputText = suggestion
-                            viewModel.sendMessage(suggestion)
-                            inputText = ""
-                        }
+                        selectedMode = selectedMode,
+                        onModeSelect = { viewModel.setAnswerMode(it) }
                     )
                 } else {
                     LazyColumn(
@@ -151,23 +148,23 @@ fun ChatScreen(
                 }
             }
 
-            // Quick suggestion prompts
-            if (!isGenerating && messages.size <= 2) {
-                QuickPromptsRow(
-                    onPromptSelect = { prompt ->
-                        viewModel.sendMessage(prompt)
-                    }
-                )
-            }
+            // Answer Depth / Format Mode Selector (Brief Answer, Detailed Answer, Summary Answer)
+            AnswerModeSelectorRow(
+                selectedMode = selectedMode,
+                onModeSelect = { mode ->
+                    viewModel.setAnswerMode(mode)
+                }
+            )
 
-            // Bottom Input
+            // Bottom Input Bar
             BottomInputBar(
                 inputText = inputText,
                 onInputChange = { inputText = it },
+                selectedMode = selectedMode,
                 isGenerating = isGenerating,
                 onSend = {
                     if (inputText.isNotBlank()) {
-                        viewModel.sendMessage(inputText)
+                        viewModel.sendMessage(inputText, selectedMode)
                         inputText = ""
                     }
                 },
@@ -222,10 +219,8 @@ fun TopChatHeader(
 
                 Row(
                     modifier = Modifier
-                        .padding(top = 3.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(onClick = onModelClick)
-                        .padding(vertical = 2.dp),
+                        .clickable { onModelClick() }
+                        .padding(top = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
@@ -354,7 +349,7 @@ fun ChatMessageBubble(message: ChatMessage) {
                     Text(
                         text = message.modelUsed,
                         color = TextSecondary,
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -362,56 +357,39 @@ fun ChatMessageBubble(message: ChatMessage) {
                 IconButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("PocketAI response", message.text)
+                        val clip = ClipData.newPlainText("PocketAI", message.text)
                         clipboard.setPrimaryClip(clip)
                         isCopied = true
                     },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(28.dp)
                 ) {
-                    if (isCopied) {
-                        Icon(imageVector = Icons.Default.Check, contentDescription = null, tint = EmeraldSuccess, modifier = Modifier.size(14.dp))
-                    } else {
-                        Icon(imageVector = Icons.Default.ContentCopy, contentDescription = "Copy", tint = TextTertiary, modifier = Modifier.size(14.dp))
-                    }
+                    Icon(
+                        imageVector = if (isCopied) Icons.Default.Check else Icons.Default.ContentCopy,
+                        contentDescription = "Copy message",
+                        tint = if (isCopied) EmeraldSuccess else TextTertiary,
+                        modifier = Modifier.size(16.dp)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            if (message.isStreaming && message.text.isBlank()) {
+            if (message.text.isBlank() && message.isStreaming) {
                 TypingIndicator()
             } else {
                 FormattedMessageContent(text = message.text)
             }
 
             if (!message.isStreaming && message.tokensPerSecond > 0f) {
-                Spacer(modifier = Modifier.height(10.dp))
-                StatBadge(
-                    tokensPerSecond = message.tokensPerSecond,
-                    latencyMs = message.latencyMs,
-                    modelName = message.modelUsed
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun FormattedMessageContent(text: String) {
-    val segments = remember(text) { parseMarkdownSegments(text) }
-
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (segment in segments) {
-            when (segment) {
-                is TextSegment.CodeBlock -> {
-                    CodeBlockView(code = segment.code, language = segment.language)
-                }
-                is TextSegment.PlainText -> {
-                    Text(
-                        text = segment.text,
-                        color = TextPrimary,
-                        fontSize = 14.sp,
-                        lineHeight = 21.sp
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Start
+                ) {
+                    StatBadge(
+                        tokensPerSecond = message.tokensPerSecond,
+                        latencyMs = message.latencyMs,
+                        modelName = message.modelUsed
                     )
                 }
             }
@@ -419,14 +397,37 @@ fun FormattedMessageContent(text: String) {
     }
 }
 
+@Composable
+fun FormattedMessageContent(text: String) {
+    val segments = parseCodeBlocks(text)
+
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (segment in segments) {
+            when (segment) {
+                is TextSegment.PlainText -> {
+                    Text(
+                        text = segment.content,
+                        color = TextPrimary,
+                        fontSize = 14.sp,
+                        lineHeight = 22.sp
+                    )
+                }
+                is TextSegment.CodeBlock -> {
+                    CodeBlockView(code = segment.code, language = segment.language)
+                }
+            }
+        }
+    }
+}
+
 sealed class TextSegment {
-    data class PlainText(val text: String) : TextSegment()
+    data class PlainText(val content: String) : TextSegment()
     data class CodeBlock(val code: String, val language: String) : TextSegment()
 }
 
-fun parseMarkdownSegments(input: String): List<TextSegment> {
+fun parseCodeBlocks(input: String): List<TextSegment> {
     val results = mutableListOf<TextSegment>()
-    val codeFenceRegex = Regex("```([a-zA-Z0-9_-]*)\n?([\\s\\S]*?)```")
+    val codeFenceRegex = Regex("```(\\w*)\\n?([\\s\\S]*?)```")
 
     var lastIndex = 0
     val matches = codeFenceRegex.findAll(input)
@@ -454,45 +455,61 @@ fun parseMarkdownSegments(input: String): List<TextSegment> {
     return if (results.isEmpty()) listOf(TextSegment.PlainText(input)) else results
 }
 
+/**
+ * Three interactive answer mode selector chips: Brief Answer, Detailed Answer, Summary Answer.
+ */
 @Composable
-fun QuickPromptsRow(onPromptSelect: (String) -> Unit) {
-    val suggestions = listOf(
-        "⚡ Compose Glowing Button",
-        "🐍 Python FastAPI Server",
-        "🚀 Kotlin StateFlow Repository",
-        "🧠 Explain Gemma 2 Architecture",
-        "🧮 Solve: 4x + 16 = 64"
-    )
-
+fun AnswerModeSelectorRow(
+    selectedMode: AnswerMode,
+    onModeSelect: (AnswerMode) -> Unit
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        for (prompt in suggestions) {
+        AnswerMode.entries.forEach { mode ->
+            val isSelected = mode == selectedMode
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF1B2333))
-                    .border(1.dp, CardBorder, RoundedCornerShape(20.dp))
-                    .clickable { onPromptSelect(prompt) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(if (isSelected) PrimaryIndigo.copy(alpha = 0.22f) else Color(0xFF131924))
+                    .border(
+                        width = if (isSelected) 1.5.dp else 1.dp,
+                        color = if (isSelected) PrimaryIndigo else CardBorder,
+                        shape = RoundedCornerShape(12.dp)
+                    )
+                    .clickable { onModeSelect(mode) }
+                    .padding(vertical = 7.dp, horizontal = 4.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = prompt,
-                    color = SecondaryCyan,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Medium
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = mode.icon,
+                        fontSize = 12.sp
+                    )
+                    Text(
+                        text = mode.title,
+                        color = if (isSelected) TextPrimary else TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
-fun EmptyChatGreeting(onSuggestionClick: (String) -> Unit) {
+fun EmptyChatGreeting(
+    selectedMode: AnswerMode,
+    onModeSelect: (AnswerMode) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -519,7 +536,7 @@ fun EmptyChatGreeting(onSuggestionClick: (String) -> Unit) {
         Spacer(modifier = Modifier.height(16.dp))
 
         Text(
-            text = "PocketAI — On-Device Intelligence",
+            text = "PocketAI — Offline Intelligence",
             color = TextPrimary,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold
@@ -528,7 +545,7 @@ fun EmptyChatGreeting(onSuggestionClick: (String) -> Unit) {
         Spacer(modifier = Modifier.height(6.dp))
 
         Text(
-            text = "Powered by Gemma 2 & Qwen 2.5 on-device models. Zero fluff, instant code, and 100% private.",
+            text = "Fast, accurate answers for B.Tech exams, algorithms, vocabulary, and clean code with zero fluff.",
             color = TextSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp
@@ -540,10 +557,17 @@ fun EmptyChatGreeting(onSuggestionClick: (String) -> Unit) {
 fun BottomInputBar(
     inputText: String,
     onInputChange: (String) -> Unit,
+    selectedMode: AnswerMode,
     isGenerating: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit
 ) {
+    val placeholderText = when (selectedMode) {
+        AnswerMode.BRIEF -> "Enter question (for Brief Answer)..."
+        AnswerMode.DETAILED -> "Enter question (for Detailed Exam Answer)..."
+        AnswerMode.SUMMARY -> "Enter question (for Summary Answer)..."
+    }
+
     Surface(
         color = SurfaceDark,
         modifier = Modifier.fillMaxWidth()
@@ -560,9 +584,9 @@ fun BottomInputBar(
                 onValueChange = onInputChange,
                 placeholder = {
                     Text(
-                        text = "Ask for code, math, or explanation...",
+                        text = placeholderText,
                         color = TextTertiary,
-                        fontSize = 14.sp
+                        fontSize = 13.sp
                     )
                 },
                 modifier = Modifier

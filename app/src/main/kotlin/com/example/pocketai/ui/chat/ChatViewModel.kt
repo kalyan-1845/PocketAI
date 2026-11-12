@@ -3,6 +3,7 @@ package com.example.pocketai.ui.chat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.pocketai.PocketApplication
+import com.example.pocketai.data.model.AnswerMode
 import com.example.pocketai.data.model.ChatMessage
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,7 +12,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * ViewModel governing the reactive streaming chat session with conversational memory.
+ * ViewModel governing the reactive streaming chat session with conversational memory and answer modes.
  */
 class ChatViewModel : ViewModel() {
 
@@ -24,9 +25,16 @@ class ChatViewModel : ViewModel() {
     private val _isGenerating = MutableStateFlow(false)
     val isGenerating: StateFlow<Boolean> = _isGenerating.asStateFlow()
 
+    private val _selectedMode = MutableStateFlow(AnswerMode.DETAILED)
+    val selectedMode: StateFlow<AnswerMode> = _selectedMode.asStateFlow()
+
     private var activeJob: Job? = null
 
-    fun sendMessage(input: String) {
+    fun setAnswerMode(mode: AnswerMode) {
+        _selectedMode.value = mode
+    }
+
+    fun sendMessage(input: String, mode: AnswerMode = _selectedMode.value) {
         val trimmed = input.trim()
         if (trimmed.isBlank() || _isGenerating.value) return
 
@@ -61,7 +69,8 @@ class ChatViewModel : ViewModel() {
                     systemPrompt = settings.systemPersona,
                     history = previousHistory,
                     temperature = settings.temperature,
-                    maxTokens = settings.maxTokens
+                    maxTokens = settings.maxTokens,
+                    answerMode = mode
                 ).collect { chunk ->
                     chatRepository.updateLastMessage { current ->
                         current.copy(
